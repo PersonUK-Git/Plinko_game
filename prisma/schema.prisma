@@ -1,0 +1,38 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Round {
+  id                String   @id @default(cuid())
+  createdAt         DateTime @default(now())
+  status            String   @default("CREATED") // CREATED | STARTED | REVEALED
+
+  // Fairness - Commit-Reveal
+  nonce             String
+  commitHex         String   // SHA256(serverSeed:nonce)
+  serverSeed        String?  // Revealed post-round
+  clientSeed        String
+  combinedSeed      String   // SHA256(serverSeed:clientSeed:nonce)
+  pegMapHash        String
+
+  // Game State
+  rows              Int      @default(12)
+  dropColumn        Int      // 0..12
+  binIndex          Int      // 0..12 - final landing position
+  payoutMultiplier  Float
+  betCents          Int      // Bet amount in cents
+  pathJson          Json     // Array of Left/Right decisions per row
+  pegMapJson        Json?    // Peg map for debugging/verification
+  revealedAt        DateTime?
+
+  @@index([status])
+  @@index([createdAt])
+}
