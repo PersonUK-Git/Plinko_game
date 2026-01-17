@@ -12,6 +12,8 @@ interface GameControlsProps {
   disabled: boolean
   onToggleDebugGrid?: () => void
   showDebugGrid?: boolean
+  dropColumn: number
+  onChangeDropColumn: (col: number) => void
 }
 
 export const GameControls: React.FC<GameControlsProps> = ({ 
@@ -19,9 +21,10 @@ export const GameControls: React.FC<GameControlsProps> = ({
   isLoading, 
   disabled,
   onToggleDebugGrid,
-  showDebugGrid = false
+  showDebugGrid = false,
+  dropColumn,
+  onChangeDropColumn
 }) => {
-  const [dropColumn, setDropColumn] = useState(6)
   const [betAmount, setBetAmount] = useState(100)
   const [clientSeed, setClientSeed] = useState("")
   const [isMuted, setIsMuted] = useState(false)
@@ -35,11 +38,11 @@ export const GameControls: React.FC<GameControlsProps> = ({
       switch (e.key) {
         case "ArrowLeft":
           e.preventDefault()
-          setDropColumn((prev) => Math.max(0, prev - 1))
+          onChangeDropColumn(Math.max(0, dropColumn - 1))
           break
         case "ArrowRight":
           e.preventDefault()
-          setDropColumn((prev) => Math.min(12, prev + 1))
+          onChangeDropColumn(Math.min(12, dropColumn + 1))
           break
         case " ":
         case "Enter":
@@ -61,7 +64,7 @@ export const GameControls: React.FC<GameControlsProps> = ({
 
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [disabled, isLoading, clientSeed, dropColumn, betAmount])
+  }, [disabled, isLoading, clientSeed, dropColumn, betAmount, onChangeDropColumn])
 
   const toggleMute = () => {
     const newMuted = !isMuted
@@ -79,54 +82,56 @@ export const GameControls: React.FC<GameControlsProps> = ({
   }
 
   return (
-    <Card className="p-6 bg-white shadow-lg">
-      <div className="space-y-4">
-        {/* Mute Toggle & Debug Grid */}
-        <div className="flex gap-2 justify-between">
-          <Button
-            variant="outline"
-            onClick={toggleMute}
-            size="sm"
-            title="Toggle sound (M)"
-          >
-            {isMuted ? "🔇 Unmute" : "🔊 Mute"}
-          </Button>
-          {onToggleDebugGrid && (
-            <Button
-              variant="outline"
-              onClick={onToggleDebugGrid}
-              size="sm"
-              title="Toggle debug grid (G)"
-            >
-              {showDebugGrid ? "Hide Grid" : "Show Grid"}
-            </Button>
-          )}
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Drop Column (0-12) <span className="text-xs text-gray-500">[← →]</span>
-          </label>
+    <Card className="p-6 bg-slate-900/50 backdrop-blur-md border-slate-700 shadow-xl text-slate-100">
+      <div className="space-y-6">
+        {/* Header / Mute Toggle */}
+        <div className="flex items-center justify-between pb-4 border-b border-slate-700">
+          <h2 className="text-xl font-bold bg-gradient-to-r from-purple-400 to-pink-500 bg-clip-text text-transparent">
+            Game Controls
+          </h2>
           <div className="flex gap-2">
             <Button
-              variant="outline"
-              onClick={() => setDropColumn(Math.max(0, dropColumn - 1))}
+              variant="ghost"
+              size="sm"
+              onClick={toggleMute}
+              className="text-slate-400 hover:text-white"
+            >
+               {isMuted ? "🔇" : "🔊"}
+            </Button>
+            {onToggleDebugGrid && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onToggleDebugGrid}
+                className={showDebugGrid ? "text-green-400" : "text-slate-400"}
+              >
+                Grid
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* Drop Column */}
+        <div>
+          <label className="block text-sm font-medium text-slate-400 mb-2">
+            Drop Position
+          </label>
+          <div className="flex items-center gap-3">
+            <Button
+              variant="secondary"
+              className="bg-slate-800 hover:bg-slate-700 text-white"
+              onClick={() => onChangeDropColumn(Math.max(0, dropColumn - 1))}
               disabled={disabled || isLoading || dropColumn === 0}
             >
               ←
             </Button>
-            <input
-              type="number"
-              min="0"
-              max="12"
-              value={dropColumn}
-              onChange={(e) => setDropColumn(Math.max(0, Math.min(12, Number(e.target.value))))}
-              disabled={disabled || isLoading}
-              className="flex-1 px-3 py-2 border border-gray-300 rounded-md text-center"
-            />
+            <div className="flex-1 h-10 flex items-center justify-center bg-slate-950 rounded border border-slate-800 font-mono text-lg text-cyan-400">
+              {dropColumn}
+            </div>
             <Button
-              variant="outline"
-              onClick={() => setDropColumn(Math.min(12, dropColumn + 1))}
+              variant="secondary"
+              className="bg-slate-800 hover:bg-slate-700 text-white"
+              onClick={() => onChangeDropColumn(Math.min(12, dropColumn + 1))}
               disabled={disabled || isLoading || dropColumn === 12}
             >
               →
@@ -134,46 +139,75 @@ export const GameControls: React.FC<GameControlsProps> = ({
           </div>
         </div>
 
+        {/* Bet Amount */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Bet Amount (cents)</label>
+           <label className="block text-sm font-medium text-slate-400 mb-2">
+            Bet Amount (Cents)
+          </label>
           <input
             type="number"
             min="1"
             value={betAmount}
             onChange={(e) => setBetAmount(Math.max(1, Number(e.target.value)))}
             disabled={disabled || isLoading}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md"
+            className="w-full px-4 py-2 bg-slate-950 border border-slate-700 rounded-md focus:ring-2 focus:ring-purple-500 text-white outline-none"
           />
         </div>
 
+        {/* Client Seed */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Client Seed (custom random value)</label>
+           <label className="block text-sm font-medium text-slate-400 mb-2">
+            Client Seed
+          </label>
           <input
             type="text"
-            placeholder="e.g., my-lucky-seed-123"
+            placeholder="Enter custom seed..."
             value={clientSeed}
             onChange={(e) => setClientSeed(e.target.value)}
             disabled={disabled || isLoading}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md"
+            className="w-full px-4 py-2 bg-slate-950 border border-slate-700 rounded-md focus:ring-2 focus:ring-purple-500 text-white outline-none font-mono text-sm"
           />
         </div>
 
+        {/* Action Button */}
         <Button
           onClick={handleDrop}
           disabled={disabled || isLoading || !clientSeed}
-          className="w-full py-2 text-lg font-semibold"
-          size="lg"
+          className="w-full py-6 text-lg font-bold bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 border-none shadow-lg shadow-purple-900/30 transition-all active:scale-95"
         >
-          {isLoading ? "Dropping..." : "Drop Ball [Space]"}
+          {isLoading ? (
+            <span className="flex items-center gap-2">
+              <span className="animate-spin">◌</span> Dropping...
+            </span>
+          ) : (
+            "DROP BALL"
+          )}
         </Button>
-
-        <div className="text-xs text-gray-500 space-y-1 pt-2 border-t">
-          <p><strong>Keyboard Shortcuts:</strong></p>
-          <p>← → : Change drop column</p>
-          <p>Space/Enter : Drop ball</p>
-          <p>M : Toggle mute</p>
-          <p>G : Toggle debug grid</p>
+        
+        <div className="pt-4 border-t border-slate-700">
+          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+            Keyboard Shortcuts
+          </p>
+          <div className="grid grid-cols-2 gap-2 text-xs text-slate-400">
+            <div className="flex justify-between">
+              <span>Drop Ball</span>
+              <kbd className="bg-slate-800 px-1.5 py-0.5 rounded text-white border border-slate-600 font-mono">Space</kbd>
+            </div>
+            <div className="flex justify-between">
+              <span>Move Left</span>
+              <kbd className="bg-slate-800 px-1.5 py-0.5 rounded text-white border border-slate-600 font-mono">←</kbd>
+            </div>
+            <div className="flex justify-between">
+              <span>Move Right</span>
+              <kbd className="bg-slate-800 px-1.5 py-0.5 rounded text-white border border-slate-600 font-mono">→</kbd>
+            </div>
+            <div className="flex justify-between">
+              <span>Mute</span>
+              <kbd className="bg-slate-800 px-1.5 py-0.5 rounded text-white border border-slate-600 font-mono">M</kbd>
+            </div>
+          </div>
         </div>
+
       </div>
     </Card>
   )
